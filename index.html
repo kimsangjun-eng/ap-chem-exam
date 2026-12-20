@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>AP Chemistry 학생 시험</title>
+<style>
+:root{
+  --bg:#eef1f4; --card:#ffffff; --ink:#17212b; --muted:#5d6b78; --line:#d8e0e7;
+  --accent:#0b5fa5; --accent-ink:#ffffff; --accent-soft:#e3eff8;
+  --good:#177245; --good-soft:#e2f2e8; --bad:#b3261e; --bad-soft:#fbe7e5;
+  --warn:#9a6200; --warn-soft:#fdf0d3; --flag:#b3261e;
+  --shadow:0 1px 3px rgba(23,33,43,.10),0 8px 28px rgba(23,33,43,.08);
+  --radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#10161c; --card:#1a232d; --ink:#e8eef3; --muted:#9fb0bf; --line:#2e3d4b;
+    --accent:#4aa3dd; --accent-ink:#08131c; --accent-soft:#1d3347;
+    --good:#5cc98a; --good-soft:#173325; --bad:#ff9a93; --bad-soft:#3d1d1a;
+    --warn:#f0c264; --warn-soft:#3a2f14; --flag:#ff9a93;
+    --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:10px 18px;font-weight:600}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.ghost{background:transparent}
+.wrap{max-width:920px;margin:0 auto;padding:20px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
+h1{font-size:1.55rem;line-height:1.3;margin:0 0 8px}
+h2{font-size:1.15rem;margin:0 0 10px}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+.center{text-align:center}
+.hidden{display:none!important}
+
+/* 상태/안내 */
+.state{max-width:560px;margin:12vh auto 0;text-align:center}
+.state .mark{font-size:2.4rem;line-height:1;margin-bottom:14px}
+.spinner{width:38px;height:38px;margin:0 auto 16px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+
+/* 시작 화면 */
+.meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0}
+.meta{background:var(--accent-soft);border-radius:10px;padding:12px 14px}
+.meta .k{font-size:.8rem;color:var(--muted);font-weight:700}
+.meta .v{font-size:1.12rem;font-weight:800;margin-top:2px}
+.field{margin:14px 0}
+.field label{display:block;font-weight:700;margin-bottom:6px}
+.field input{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.field input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row .grow{flex:1}
+.err{color:var(--bad);font-weight:700;min-height:1.4em}
+
+/* 시험 화면 */
+.exam-head{position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 0 10px}
+.exam-head .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.exam-title{font-weight:800;font-size:1.02rem;flex:1;min-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.timer{font-variant-numeric:tabular-nums;font-weight:800;font-size:1.15rem;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 14px}
+.timer.low{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+.progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+.progress>div{height:100%;background:var(--accent);width:0;transition:width .25s}
+.qmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chip{font-size:.8rem;font-weight:700;border:1px solid var(--line);border-radius:99px;padding:3px 11px;color:var(--muted)}
+.chip.type{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.prompt{font-size:1.06rem;white-space:pre-wrap;word-break:break-word;margin:0 0 16px}
+.qimg{display:block;max-width:100%;margin:0 auto 16px;background:#fff;border:1px solid var(--line);border-radius:10px;cursor:zoom-in}
+.choices{display:grid;gap:10px;margin-top:6px}
+.choice{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:14px 16px;border-radius:12px;font-weight:500;white-space:pre-wrap;word-break:break-word}
+.choice .letter{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:.92rem}
+.choice.sel{border-color:var(--accent);background:var(--accent-soft)}
+.choice.sel .letter{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.frq{width:100%;min-height:180px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);resize:vertical;line-height:1.6}
+.frq:focus{outline:2px solid var(--accent);outline-offset:1px}
+.nav-row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.nav-row .spacer{flex:1}
+.flag-btn[aria-pressed="true"]{color:var(--flag);border-color:var(--flag);background:var(--bad-soft)}
+.grid-card{margin-top:16px}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px}
+.qgrid button{min-height:44px;padding:6px 0;position:relative;font-variant-numeric:tabular-nums}
+.qgrid button.answered{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.qgrid button.current{outline:2px solid var(--accent);outline-offset:1px;font-weight:800}
+.qgrid button .dot{position:absolute;top:3px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--flag)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-1px;margin-right:5px}
+.legend .a i{background:var(--accent-soft);border-color:var(--accent)}
+.legend .f i{background:var(--flag);border-radius:50%;width:9px;height:9px;border:none}
+
+/* 결과 */
+.score{font-size:2.6rem;font-weight:800;line-height:1.1}
+.score small{font-size:1.2rem;color:var(--muted);font-weight:700}
+.review-item{border-top:1px solid var(--line);padding:18px 0}
+.review-item:first-of-type{border-top:none}
+.verdict{font-weight:800}
+.verdict.ok{color:var(--good)} .verdict.no{color:var(--bad)} .verdict.frq-v{color:var(--muted)}
+.ans-line{margin:6px 0;white-space:pre-wrap;word-break:break-word}
+.expl{background:var(--accent-soft);border-radius:10px;padding:12px 14px;margin-top:10px;white-space:pre-wrap;word-break:break-word}
+
+/* 모달 */
+.overlay{position:fixed;inset:0;background:rgba(10,16,22,.55);z-index:50;display:grid;place-items:center;padding:18px}
+.modal{background:var(--card);border-radius:var(--radius);max-width:460px;width:100%;padding:26px;box-shadow:var(--shadow)}
+.img-overlay{position:fixed;inset:0;background:rgba(10,16,22,.88);z-index:60;overflow:auto;padding:18px;display:grid;place-items:center}
+.img-overlay img{max-width:none;background:#fff;border-radius:8px}
+.img-close{position:fixed;top:14px;right:14px;z-index:61;background:var(--card)}
+
+/* 인쇄 */
+#printArea{display:none}
+@media print{
+  body{background:#fff;padding:0}
+  #app,.overlay,.img-overlay,.img-close{display:none!important}
+  #printArea{display:block;color:#000;font-size:11pt}
+  #printArea h1{font-size:17pt;text-align:center;margin-bottom:4pt}
+  #printArea .p-sub{text-align:center;color:#333;margin-bottom:14pt}
+  #printArea .p-q{page-break-inside:avoid;margin:0 0 16pt}
+  #printArea .p-q h3{font-size:11.5pt;margin:0 0 5pt}
+  #printArea .p-prompt{white-space:pre-wrap;margin:0 0 6pt}
+  #printArea img{max-width:100%;display:block;margin:6pt auto}
+  #printArea .p-choices{margin:4pt 0 0 14pt;padding:0;list-style:none}
+  #printArea .p-choices li{margin:3pt 0;white-space:pre-wrap}
+  #printArea .p-lines{border-bottom:1px solid #bbb;height:26pt}
+  #printArea .p-ans{margin:3pt 0;white-space:pre-wrap}
+  #printArea .p-expl{background:#f2f2f2;padding:8pt 10pt;white-space:pre-wrap;margin-top:6pt}
+  @page{margin:16mm 14mm}
+}
+@media (max-width:560px){
+  .card{padding:20px 16px}
+  h1{font-size:1.32rem}
+  .nav-row button{flex:1}
+  .nav-row .spacer{display:none}
+}
+</style>
+</head>
+<body>
+<main class="wrap" id="app" aria-live="polite"></main>
+<div id="printArea" aria-hidden="true"></div>
+
+<script>
+"use strict";
+var API = "https://eeofbkicmytsqcwutrxh.supabase.co/functions/v1";
+var KEY = "sb_publishable_hT-YRhU3-fdJLFS6HnJVAA_TJZ7jpBA";
+var LETTERS = ["A","B","C","D","E","F","G","H"];
+
+var app = document.getElementById("app");
+var token = new URLSearchParams(location.search).get("t") || "";
+var test = null, questions = [];
+var studentName = "", className = "";
+var answers = {};      // questionId -> index | text
+var flags = {};        // questionId -> true
+var current = 0;
+var attemptId = null;
+var deadline = null;   // ms epoch, 제한시간 있을 때
+var timerId = null;
+var submitting = false;
+var result = null;
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function storeKey(){ return "apchem-exam:" + token; }
+function saveDraft(){
+  try{
+    localStorage.setItem(storeKey(), JSON.stringify({
+      studentName:studentName, className:className, answers:answers, flags:flags,
+      current:current, attemptId:attemptId, deadline:deadline, started:!!attemptId, result:result
+    }));
+  }catch(e){}
+}
+function loadDraft(){
+  try{ return JSON.parse(localStorage.getItem(storeKey()) || "null"); }catch(e){ return null; }
+}
+function clearDraft(){ try{ localStorage.removeItem(storeKey()); }catch(e){} }
+
+function api(path, body){
+  return fetch(API + path, {
+    method:"POST",
+    headers:{"apikey":KEY, "Content-Type":"application/json"},
+    body:JSON.stringify(body)
+  }).then(function(res){
+    return res.json().catch(function(){ return {}; }).then(function(data){
+      if(!res.ok) throw new Error(data && data.error ? data.error : "서버 오류가 발생했습니다. (HTTP " + res.status + ")");
+      return data;
+    });
+  });
+}
+
+function showState(mark, title, msg){
+  stopTimer();
+  app.innerHTML =
+    '<div class="card state">' +
+      (mark ? '<div class="mark" aria-hidden="true">' + mark + "</div>" : '<div class="spinner" aria-hidden="true"></div>') +
+      "<h1>" + esc(title) + "</h1>" +
+      '<p class="muted">' + esc(msg) + "</p>" +
+    "</div>";
+}
+
+/* ---------- 시작 ---------- */
+function counts(){
+  var m = 0, f = 0;
+  questions.forEach(function(q){ if(q.type === "FRQ") f++; else m++; });
+  return {mcq:m, frq:f, total:questions.length};
+}
+function fmtDate(iso){
+  var d = new Date(iso);
+  if(isNaN(d)) return iso;
+  return d.toLocaleString("ko-KR", {year:"numeric",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"});
+}
+function showStart(draft){
+  stopTimer();
+  var c = counts();
+  var resumed = draft && draft.started && !draft.result;
+  app.innerHTML =
+    '<div class="card">' +
+      "<h1>" + esc(test.title) + "</h1>" +
+      '<p class="muted" style="margin:0">AP Chemistry</p>' +
+      '<div class="meta-grid">' +
+        '<div class="meta"><div class="k">전체 문항</div><div class="v">' + c.total + "문항</div></div>" +
+        '<div class="meta"><div class="k">객관식 (MCQ)</div><div class="v">' + c.mcq + "문항</div></div>" +
+        (c.frq ? '<div class="meta"><div class="k">서술형 (FRQ)</div><div class="v">' + c.frq + "문항</div></div>" : "") +
+        '<div class="meta"><div class="k">제한시간</div><div class="v">' + (test.timeLimitMin ? test.timeLimitMin + "분" : "없음") + "</div></div>" +
+        (test.closesAt ? '<div class="meta"><div class="k">마감</div><div class="v" style="font-size:.98rem">' + esc(fmtDate(test.closesAt)) + "</div></div>" : "") +
+      "</div>" +
+      (resumed ? '<p class="small" style="background:var(--warn-soft);border-radius:10px;padding:10px 14px">풀던 답안이 이 기기에 남아 있습니다. 시작을 누르면 이어서 풀 수 있습니다.</p>' : "") +
+      '<div class="field"><label for="name">이름 *</label>' +
+        '<input id="name" autocomplete="name" placeholder="이름을 입력하세요" value="' + esc(studentName) + '"></div>' +
+      '<div class="field"><label for="cls">반</label>' +
+        '<input id="cls" placeholder="예: AP Chem A반" value="' + esc(className) + '"></div>' +
+      '<p class="err" id="startErr" role="alert"></p>' +
+      '<div class="row">' +
+        '<button class="primary grow" id="startBtn" style="min-height:52px;font-size:1.05rem">' + (resumed ? "이어서 풀기" : "시험 시작") + "</button>" +
+        '<button id="printPaperBtn" type="button">시험지 PDF 인쇄</button>' +
+      "</div>" +
+      '<p class="small muted" style="margin-top:14px">답안은 이 기기에 임시 저장되어 새로고침해도 유지됩니다.' +
+        (test.timeLimitMin ? " 제한시간이 끝나면 자동으로 제출됩니다." : "") + "</p>" +
+    "</div>";
+
+  document.getElementById("printPaperBtn").onclick = function(){ printPaper(); };
+  var nameEl = document.getElementById("name");
+  document.getElementById("startBtn").onclick = function(){
+    studentName = nameEl.value.trim();
+    className = document.getElementById("cls").value.trim();
+    if(!studentName){
+      document.getElementById("startErr").textContent = "이름을 입력해 주세요.";
+      nameEl.focus();
+      return;
+    }
+    if(!attemptId){
+      attemptId = (crypto.randomUUID ? crypto.randomUUID() :
+        "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function(ch){
+          var r = Math.random()*16|0; return (ch==="x"?r:(r&0x3|0x8)).toString(16);
+        }));
+      if(test.timeLimitMin) deadline = Date.now() + test.timeLimitMin*60000;
+    }
+    saveDraft();
+    showExam();
+  };
+  nameEl.addEventListener("keydown", function(e){ if(e.key === "Enter") document.getElementById("startBtn").click(); });
+}
+
+/* ---------- 시험 ---------- */
+function isAnswered(q){
+  var a = answers[q.id];
+  if(q.type === "FRQ") return typeof a === "string" && a.trim().length > 0;
+  return typeof a === "number";
+}
+function answeredCount(){ return questions.filter(isAnswered).length; }
+
+function showExam(){
+  app.innerHTML =
+    '<div class="exam-head"><div class="bar">' +
+      '<div class="exam-title">' + esc(test.title) + "</div>" +
+      (test.timeLimitMin ? '<div class="timer" id="timer" aria-label="남은 시간">--:--</div>' : "") +
+      '<button id="submitTop" class="primary">제출하기</button>' +
+    '</div><div class="progress"><div id="progBar"></div></div></div>' +
+    '<div id="qArea"></div>' +
+    '<div class="card grid-card"><h2>문항 이동</h2><div class="qgrid" id="qGrid"></div>' +
+    '<div class="legend"><span class="a"><i></i>답한 문항</span><span class="f"><i></i>다시 보기 표시</span>' +
+    '<span id="ansCount"></span></div></div>';
+
+  document.getElementById("submitTop").onclick = confirmSubmit;
+  renderQuestion();
+  renderGrid();
+  startTimer();
+}
+
+function renderGrid(){
+  var grid = document.getElementById("qGrid");
+  if(!grid) return;
+  grid.innerHTML = questions.map(function(q, i){
+    var cls = (isAnswered(q) ? "answered " : "") + (i === current ? "current" : "");
+    return '<button type="button" class="' + cls + '" data-i="' + i + '" aria-label="' + (i+1) + '번 문항' +
+      (isAnswered(q) ? ", 답함" : "") + (flags[q.id] ? ", 다시 보기 표시" : "") + '">' + (i+1) +
+      (flags[q.id] ? '<span class="dot"></span>' : "") + "</button>";
+  }).join("");
+  Array.prototype.forEach.call(grid.querySelectorAll("button"), function(b){
+    b.onclick = function(){ current = +b.getAttribute("data-i"); saveDraft(); renderQuestion(); renderGrid(); window.scrollTo(0,0); };
+  });
+  var ac = document.getElementById("ansCount");
+  if(ac) ac.textContent = answeredCount() + " / " + questions.length + "문항 답함";
+  var bar = document.getElementById("progBar");
+  if(bar) bar.style.width = (questions.length ? (answeredCount()/questions.length*100) : 0) + "%";
+}
+
+function renderQuestion(){
+  var q = questions[current];
+  if(!q) return;
+  var area = document.getElementById("qArea");
+  var meta = '<span class="chip type">' + (q.type === "FRQ" ? "FRQ 서술형" : "MCQ 객관식") + "</span>";
+  if(q.unit != null && q.unit !== "") meta += '<span class="chip">Unit ' + esc(q.unit) + "</span>";
+  if(q.subtopic) meta += '<span class="chip">' + esc(q.subtopic) + "</span>";
+
+  var body = "";
+  if(q.prompt) body += '<p class="prompt">' + esc(q.prompt) + "</p>";
+  if(q.imageUrl){
+    body += '<img class="qimg" id="qImg" src="' + esc(q.imageUrl) + '" alt="' + esc(q.imageAlt || "문항 그림") + '" title="눌러서 확대">';
+  }
+  if(q.type === "FRQ"){
+    body += '<label class="small muted" for="frqAns" style="display:block;margin-bottom:6px;font-weight:700">답안</label>' +
+      '<textarea class="frq" id="frqAns" placeholder="답안을 입력하세요. 계산 과정과 단위를 함께 쓰세요.">' +
+      esc(typeof answers[q.id] === "string" ? answers[q.id] : "") + "</textarea>";
+  }else{
+    var choices = (Array.isArray(q.choices) && q.choices.length) ? q.choices : ["","","",""];
+    body += '<div class="choices" role="radiogroup" aria-label="보기">' + choices.map(function(ch, i){
+      var sel = answers[q.id] === i;
+      return '<button type="button" class="choice' + (sel ? " sel" : "") + '" data-i="' + i +
+        '" role="radio" aria-checked="' + sel + '"><span class="letter">' + (LETTERS[i] || i+1) + "</span><span>" +
+        esc(ch) + "</span></button>";
+    }).join("") + "</div>";
+    if(!Array.isArray(q.choices) || !q.choices.length)
+      body += '<p class="small muted">보기는 위 그림에서 확인하고 답을 고르세요.</p>';
+  }
+
+  area.innerHTML =
+    '<div class="card">' +
+      '<div class="qmeta"><strong style="font-size:1.1rem">' + (current+1) + " / " + questions.length + "</strong>" + meta +
+      '<span style="flex:1"></span>' +
+      '<button type="button" class="flag-btn" id="flagBtn" aria-pressed="' + !!flags[q.id] + '">' +
+        (flags[q.id] ? "⚑ 다시 보기 표시됨" : "⚐ 다시 보기") + "</button></div>" +
+      body +
+      '<div class="nav-row">' +
+        '<button type="button" id="prevBtn"' + (current === 0 ? " disabled" : "") + ">← 이전</button>" +
+        '<span class="spacer"></span>' +
+        (current < questions.length - 1
+          ? '<button type="button" class="primary" id="nextBtn">다음 →</button>'
+          : '<button type="button" class="primary" id="nextBtn">제출하기</button>') +
+      "</div>" +
+    "</div>";
+
+  var img = document.getElementById("qImg");
+  if(img) img.onclick = function(){ zoomImage(q.imageUrl, q.imageAlt); };
+
+  document.getElementById("flagBtn").onclick = function(){
+    if(flags[q.id]) delete flags[q.id]; else flags[q.id] = true;
+    saveDraft(); renderQuestion(); renderGrid();
+  };
+  document.getElementById("prevBtn").onclick = function(){
+    if(current > 0){ current--; saveDraft(); renderQuestion(); renderGrid(); window.scrollTo(0,0); }
+  };
+  document.getElementById("nextBtn").onclick = function(){
+    if(current < questions.length - 1){ current++; saveDraft(); renderQuestion(); renderGrid(); window.scrollTo(0,0); }
+    else confirmSubmit();
+  };
+  if(q.type === "FRQ"){
+    var ta = document.getElementById("frqAns");
+    ta.addEventListener("input", function(){
+      answers[q.id] = ta.value;
+      saveDraft(); renderGrid();
+    });
+  }else{
+    Array.prototype.forEach.call(area.querySelectorAll(".choice"), function(b){
+      b.onclick = function(){
+        answers[q.id] = +b.getAttribute("data-i");
+        saveDraft(); renderQuestion(); renderGrid();
+      };
+    });
+  }
+}
+
+function zoomImage(src, alt){
+  var ov = document.createElement("div");
+  ov.className = "img-overlay";
+  ov.innerHTML = '<img src="' + esc(src) + '" alt="' + esc(alt || "문항 그림 확대") + '">';
+  var close = document.createElement("button");
+  close.className = "img-close"; close.textContent = "닫기 ✕";
+  function done(){ ov.remove(); close.remove(); }
+  ov.onclick = done; close.onclick = done;
+  document.body.appendChild(ov); document.body.appendChild(close);
+}
+
+/* ---------- 타이머 ---------- */
+function startTimer(){
+  stopTimer();
+  if(!test.timeLimitMin || !deadline) return;
+  function tick(){
+    var el = document.getElementById("timer");
+    var left = deadline - Date.now();
+    if(left <= 0){
+      if(el) el.textContent = "00:00";
+      stopTimer();
+      submit(true);
+      return;
+    }
+    var s = Math.ceil(left/1000);
+    var txt = String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0");
+    if(el){ el.textContent = txt; el.classList.toggle("low", left < 60000); }
+  }
+  tick();
+  timerId = setInterval(tick, 500);
+}
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId = null; } }
+
+/* ---------- 제출 ---------- */
+function confirmSubmit(){
+  if(submitting) return;
+  var un = questions.length - answeredCount();
+  var flagged = Object.keys(flags).length;
+  var ov = document.createElement("div");
+  ov.className = "overlay";
+  ov.innerHTML =
+    '<div class="modal" role="dialog" aria-modal="true" aria-label="제출 확인">' +
+      "<h2>제출하시겠습니까?</h2>" +
+      "<p>" + (un > 0
+        ? '아직 <strong style="color:var(--bad)">' + un + "문항</strong>을 풀지 않았습니다."
+        : "모든 문항에 답했습니다.") +
+      (flagged ? "<br>다시 보기 표시한 문항이 " + flagged + "개 있습니다." : "") +
+      "<br>제출하면 답안을 바꿀 수 없습니다.</p>" +
+      '<div class="row" style="margin-top:18px">' +
+        '<button type="button" class="grow" id="cancelBtn">계속 풀기</button>' +
+        '<button type="button" class="primary grow" id="okBtn">제출하기</button>' +
+      "</div></div>";
+  document.body.appendChild(ov);
+  ov.querySelector("#cancelBtn").onclick = function(){ ov.remove(); };
+  ov.addEventListener("click", function(e){ if(e.target === ov) ov.remove(); });
+  ov.querySelector("#okBtn").onclick = function(){ ov.remove(); submit(false); };
+}
+
+function submit(auto){
+  if(submitting || result) return;
+  submitting = true;
+  stopTimer();
+  showState(null, auto ? "시간이 다 되어 자동 제출 중입니다" : "제출 중입니다", "잠시만 기다려 주세요.");
+  var payload = {};
+  questions.forEach(function(q){
+    if(answers[q.id] !== undefined && answers[q.id] !== "") payload[q.id] = answers[q.id];
+  });
+  api("/submit-attempt", {
+    token: token, attemptId: attemptId, studentName: studentName,
+    className: className || null, answers: payload
+  }).then(function(data){
+    submitting = false;
+    result = data;
+    saveDraft();
+    showResult();
+  }).catch(function(err){
+    submitting = false;
+    app.innerHTML =
+      '<div class="card state"><div class="mark" aria-hidden="true">⚠️</div>' +
+      "<h1>제출하지 못했습니다</h1>" +
+      '<p class="muted">' + esc(err.message) + "</p>" +
+      '<p class="small muted">답안은 이 기기에 그대로 남아 있습니다. 인터넷 연결을 확인하고 다시 제출해 주세요.</p>' +
+      '<div class="row" style="justify-content:center;margin-top:16px">' +
+        '<button class="primary" id="retryBtn">다시 제출하기</button>' +
+        '<button id="backBtn">시험으로 돌아가기</button>' +
+      "</div></div>";
+    document.getElementById("retryBtn").onclick = function(){ submit(auto); };
+    document.getElementById("backBtn").onclick = function(){ showExam(); };
+  });
+}
+
+/* ---------- 결과 ---------- */
+function reviewFor(qid){
+  if(!result || !Array.isArray(result.review)) return null;
+  for(var i=0;i<result.review.length;i++) if(result.review[i].questionId === qid) return result.review[i];
+  return null;
+}
+function choiceLabel(q, idx){
+  if(typeof idx !== "number") return "답하지 않음";
+  var txt = (Array.isArray(q.choices) && q.choices[idx]) ? " " + q.choices[idx] : "";
+  return (LETTERS[idx] || idx+1) + "." + txt;
+}
+function showResult(){
+  stopTimer();
+  var pct = result.mcqTotal ? Math.round(result.mcqCorrect / result.mcqTotal * 100) : null;
+  var html =
+    '<div class="card center">' +
+      '<p class="muted" style="margin:0;font-weight:700">제출 완료 · ' + esc(studentName) + (className ? " · " + esc(className) : "") + "</p>" +
+      "<h1 style=\"margin-top:6px\">" + esc(test.title) + "</h1>" +
+      '<div class="score">' + result.mcqCorrect + " <small>/ " + result.mcqTotal + " (MCQ)</small></div>" +
+      (pct !== null ? '<p class="muted" style="margin:4px 0">정답률 ' + pct + "%</p>" : "") +
+      (result.frqTotal ? '<p class="muted" style="margin:4px 0">서술형 ' + result.frqTotal + "문항은 선생님이 채점합니다.</p>" : "") +
+      (result.submittedAt ? '<p class="small muted">제출 시각: ' + esc(fmtDate(result.submittedAt)) + "</p>" : "") +
+      '<div class="row" style="justify-content:center;margin-top:16px">' +
+        '<button class="primary" id="printResultBtn">결과 PDF 인쇄</button>' +
+        '<button id="printPaperBtn2">시험지 PDF 인쇄</button>' +
+        (test.allowRetake ? '<button id="retakeBtn">다시 풀기</button>' : "") +
+      "</div>" +
+      (!Array.isArray(result.review) || !result.review.length
+        ? '<p class="small muted" style="margin-top:14px">문항별 정답과 해설은 선생님이 공개하면 확인할 수 있습니다.</p>' : "") +
+    "</div>";
+
+  if(Array.isArray(result.review) && result.review.length){
+    html += '<div class="card" style="margin-top:16px"><h2>문항별 결과</h2>' +
+      questions.map(function(q, i){
+        var r = reviewFor(q.id);
+        if(!r) return "";
+        var verdict, vcls;
+        if(q.type === "FRQ"){ verdict = "서술형 — 선생님 채점"; vcls = "frq-v"; }
+        else if(typeof r.yourAnswer === "number" && r.yourAnswer === r.answerIndex){ verdict = "정답"; vcls = "ok"; }
+        else { verdict = "오답"; vcls = "no"; }
+        var s = '<div class="review-item">' +
+          '<div class="qmeta"><strong>' + (i+1) + "번</strong>" +
+          '<span class="chip type">' + q.type + "</span>" +
+          (q.unit != null && q.unit !== "" ? '<span class="chip">Unit ' + esc(q.unit) + "</span>" : "") +
+          (q.subtopic ? '<span class="chip">' + esc(q.subtopic) + "</span>" : "") +
+          '<span class="verdict ' + vcls + '">' + verdict + "</span></div>";
+        if(q.prompt) s += '<p class="prompt">' + esc(q.prompt) + "</p>";
+        if(q.imageUrl) s += '<img class="qimg" src="' + esc(q.imageUrl) + '" alt="' + esc(q.imageAlt || "문항 그림") + '">';
+        if(q.type === "FRQ"){
+          s += '<p class="ans-line"><strong>내 답안:</strong><br>' + esc(r.yourAnswer || answers[q.id] || "(답하지 않음)") + "</p>";
+          if(r.answerText) s += '<p class="ans-line"><strong>모범답안:</strong><br>' + esc(r.answerText) + "</p>";
+        }else{
+          s += '<p class="ans-line"><strong>내 답:</strong> ' + esc(choiceLabel(q, typeof r.yourAnswer === "number" ? r.yourAnswer : answers[q.id])) + "</p>";
+          if(typeof r.answerIndex === "number")
+            s += '<p class="ans-line"><strong>정답:</strong> ' + esc(choiceLabel(q, r.answerIndex)) + "</p>";
+          if(r.answerText) s += '<p class="ans-line">' + esc(r.answerText) + "</p>";
+        }
+        if(r.explanation) s += '<div class="expl"><strong>해설</strong><br>' + esc(r.explanation) + "</div>";
+        return s + "</div>";
+      }).join("") + "</div>";
+  }
+  app.innerHTML = html;
+  window.scrollTo(0,0);
+  document.getElementById("printResultBtn").onclick = printResult;
+  document.getElementById("printPaperBtn2").onclick = printPaper;
+  var rb = document.getElementById("retakeBtn");
+  if(rb) rb.onclick = function(){
+    clearDraft();
+    answers = {}; flags = {}; current = 0; attemptId = null; deadline = null; result = null;
+    showStart(null);
+  };
+  Array.prototype.forEach.call(app.querySelectorAll(".qimg"), function(img){
+    img.onclick = function(){ zoomImage(img.src, img.alt); };
+  });
+}
+
+/* ---------- 인쇄 ---------- */
+function printHead(sub){
+  return "<h1>" + esc(test.title) + '</h1><div class="p-sub">AP Chemistry' +
+    (sub ? " · " + esc(sub) : "") + "</div>";
+}
+function printQuestion(q, i, withAnswers){
+  var s = '<div class="p-q"><h3>' + (i+1) + ". " + q.type +
+    (q.unit != null && q.unit !== "" ? " · Unit " + esc(q.unit) : "") +
+    (q.subtopic ? " · " + esc(q.subtopic) : "") + "</h3>";
+  if(q.prompt) s += '<p class="p-prompt">' + esc(q.prompt) + "</p>";
+  if(q.imageUrl) s += '<img src="' + esc(q.imageUrl) + '" alt="' + esc(q.imageAlt || "") + '">';
+  if(q.type === "FRQ"){
+    if(withAnswers){
+      var r = reviewFor(q.id);
+      s += '<p class="p-ans"><strong>내 답안:</strong><br>' + esc((r && r.yourAnswer) || answers[q.id] || "(답하지 않음)") + "</p>";
+      if(r && r.answerText) s += '<p class="p-ans"><strong>모범답안:</strong><br>' + esc(r.answerText) + "</p>";
+      if(r && r.explanation) s += '<div class="p-expl"><strong>해설</strong><br>' + esc(r.explanation) + "</div>";
+    }else{
+      s += '<div class="p-lines"></div><div class="p-lines"></div><div class="p-lines"></div><div class="p-lines"></div>';
+    }
+  }else{
+    if(Array.isArray(q.choices) && q.choices.length){
+      s += '<ul class="p-choices">' + q.choices.map(function(ch, j){
+        return "<li>(" + (LETTERS[j] || j+1) + ") " + esc(ch) + "</li>";
+      }).join("") + "</ul>";
+    }
+    if(withAnswers){
+      var r2 = reviewFor(q.id);
+      var mine = r2 && typeof r2.yourAnswer === "number" ? r2.yourAnswer : answers[q.id];
+      s += '<p class="p-ans"><strong>내 답:</strong> ' + esc(choiceLabel(q, mine));
+      if(r2 && typeof r2.answerIndex === "number"){
+        s += " &nbsp; <strong>정답:</strong> " + esc(choiceLabel(q, r2.answerIndex)) +
+             " &nbsp; <strong>" + (mine === r2.answerIndex ? "○ 정답" : "✕ 오답") + "</strong>";
+      }
+      s += "</p>";
+      if(r2 && r2.explanation) s += '<div class="p-expl"><strong>해설</strong><br>' + esc(r2.explanation) + "</div>";
+    }
+  }
+  return s + "</div>";
+}
+function doPrint(html){
+  var pa = document.getElementById("printArea");
+  pa.innerHTML = html;
+  var imgs = pa.querySelectorAll("img");
+  var pending = imgs.length;
+  function go(){ setTimeout(function(){ window.print(); }, 60); }
+  if(!pending){ go(); return; }
+  var done = false;
+  function one(){ if(--pending <= 0 && !done){ done = true; go(); } }
+  Array.prototype.forEach.call(imgs, function(img){
+    if(img.complete) one();
+    else { img.onload = one; img.onerror = one; }
+  });
+  setTimeout(function(){ if(!done){ done = true; go(); } }, 4000);
+}
+function printPaper(){
+  var c = counts();
+  doPrint(printHead("시험지 · 이름: ____________ · 반: ____________") +
+    '<p class="p-sub">전체 ' + c.total + "문항 (MCQ " + c.mcq + (c.frq ? " · FRQ " + c.frq : "") + ")" +
+    (test.timeLimitMin ? " · 제한시간 " + test.timeLimitMin + "분" : "") + "</p>" +
+    questions.map(function(q,i){ return printQuestion(q,i,false); }).join(""));
+}
+function printResult(){
+  if(!result) return;
+  var hasReview = Array.isArray(result.review) && result.review.length;
+  doPrint(printHead("결과 · " + studentName + (className ? " · " + className : "")) +
+    '<p class="p-sub"><strong>MCQ ' + result.mcqCorrect + " / " + result.mcqTotal + "</strong>" +
+    (result.frqTotal ? " · FRQ " + result.frqTotal + "문항 (선생님 채점)" : "") +
+    (result.submittedAt ? " · 제출 " + esc(fmtDate(result.submittedAt)) : "") + "</p>" +
+    (hasReview
+      ? questions.map(function(q,i){ return printQuestion(q,i,true); }).join("")
+      : '<p class="p-sub">문항별 정답과 해설은 선생님이 공개하면 확인할 수 있습니다.</p>'));
+}
+
+
+/* ---------- 교사 비밀번호 설정 (초대/재설정 링크) ---------- */
+function teacherSetup(){
+  var h = new URLSearchParams(location.hash.replace(/^#/, ""));
+  var accessToken = h.get("access_token") || "";
+  var type = h.get("type") || "";
+  if(!accessToken || (type !== "invite" && type !== "recovery")) return false;
+  app.innerHTML =
+    '<div class="card state">' +
+    "<h1>교사 비밀번호 설정</h1>" +
+    '<p class="muted">AP Chemistry 교사 앱에서 로그인할 때 쓸 비밀번호를 정해 주세요. 8자 이상으로 입력해 주세요.</p>' +
+    '<div style="text-align:left;max-width:360px;margin:16px auto 0">' +
+    '<label for="pw1">새 비밀번호</label>' +
+    '<input id="pw1" type="password" autocomplete="new-password" style="width:100%;margin:6px 0 12px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card)">' +
+    '<label for="pw2">비밀번호 확인</label>' +
+    '<input id="pw2" type="password" autocomplete="new-password" style="width:100%;margin:6px 0 12px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card)">' +
+    '<p id="pwErr" class="muted" role="alert"></p>' +
+    '<button class="primary" id="pwBtn" style="width:100%">비밀번호 설정</button>' +
+    "</div></div>";
+  document.getElementById("pwBtn").onclick = function(){
+    var pw1 = document.getElementById("pw1").value;
+    var pw2 = document.getElementById("pw2").value;
+    var err = document.getElementById("pwErr");
+    if(pw1.length < 8){ err.textContent = "비밀번호는 8자 이상이어야 합니다."; return; }
+    if(pw1 !== pw2){ err.textContent = "두 비밀번호가 서로 다릅니다."; return; }
+    var btn = document.getElementById("pwBtn");
+    btn.disabled = true; btn.textContent = "설정 중입니다…";
+    fetch("https://eeofbkicmytsqcwutrxh.supabase.co/auth/v1/user", {
+      method: "PUT",
+      headers: {"apikey": KEY, "Authorization": "Bearer " + accessToken, "Content-Type": "application/json"},
+      body: JSON.stringify({password: pw1})
+    }).then(function(r){
+      if(!r.ok) return r.json().catch(function(){ return {}; }).then(function(d){
+        throw new Error(d.msg || d.message || "비밀번호 설정에 실패했습니다. 링크가 만료됐을 수 있습니다.");
+      });
+      history.replaceState(null, "", location.pathname + location.search);
+      app.innerHTML =
+        '<div class="card state">' +
+        "<h1>비밀번호가 설정됐습니다</h1>" +
+        '<p class="muted">이제 교사 앱에서 이메일과 방금 정한 비밀번호로 로그인하세요.</p></div>';
+    }).catch(function(e){
+      btn.disabled = false; btn.textContent = "비밀번호 설정";
+      err.textContent = e.message;
+    });
+  };
+  return true;
+}
+
+/* ---------- 부팅 ---------- */
+if(teacherSetup()){
+  /* 교사 비밀번호 설정 화면 표시 중 */
+}else if(!token){
+  showState("🔗", "시험 링크를 확인해 주세요",
+    "이 페이지는 선생님이 보내주신 시험 링크로 접속해야 열립니다. 링크 전체를 다시 눌러 주세요.");
+}else{
+  showState(null, "시험을 불러오는 중입니다", "잠시만 기다려 주세요.");
+  api("/get-test", {token: token}).then(function(data){
+    test = data.test;
+    questions = (data.questions || []).slice().sort(function(a,b){
+      return (a.position || 0) - (b.position || 0);
+    });
+    if(!questions.length){
+      showState("📭", "문항이 없는 시험입니다", "선생님께 확인해 주세요.");
+      return;
+    }
+    var draft = loadDraft();
+    if(draft){
+      studentName = draft.studentName || "";
+      className = draft.className || "";
+      answers = draft.answers || {};
+      flags = draft.flags || {};
+      current = Math.min(draft.current || 0, questions.length - 1);
+      attemptId = draft.attemptId || null;
+      deadline = draft.deadline || null;
+      result = draft.result || null;
+    }
+    if(result) showResult();
+    else showStart(draft);
+  }).catch(function(err){
+    app.innerHTML =
+      '<div class="card state"><div class="mark" aria-hidden="true">⚠️</div>' +
+      "<h1>시험을 열 수 없습니다</h1>" +
+      '<p class="muted">' + esc(err.message) + "</p>" +
+      '<button class="primary" id="reloadBtn" style="margin-top:10px">다시 시도</button></div>';
+    document.getElementById("reloadBtn").onclick = function(){ location.reload(); };
+  });
+}
+</script>
+</body>
+</html>
